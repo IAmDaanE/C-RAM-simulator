@@ -3,8 +3,8 @@ import random
 import time
 import math
 
-SCREEN_WIDTH = 1200
-SCREEN_HEIGHT = 600
+SCREEN_WIDTH = 1280
+SCREEN_HEIGHT = 728
 
 PLAYING = 0
 TRUCK_HIT = 1
@@ -16,28 +16,27 @@ screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.SCALED | 
 pygame.display.set_caption("C-RAM_simulator")
 clock = pygame.time.Clock()
 
-c_ram = pygame.transform.scale_by(pygame.image.load("assets/c-ram.png"), 1.5)
-truck_mount = pygame.transform.scale_by(pygame.image.load("assets/truck_mount.png"), 1.5)
-bullet_img = pygame.transform.scale_by(pygame.image.load("assets/bullet.png"), 2)
+c_ram = pygame.transform.scale_by(pygame.image.load("assets/c-ram.png"), 1)
+truck_mount = pygame.transform.scale_by(pygame.image.load("assets/truck_mount.png"), 1)
+bullet_img = pygame.transform.scale_by(pygame.image.load("assets/bullet.png"), 1.5)
 background = pygame.transform.scale_by(pygame.image.load("assets/background.png"), 1)
-jet_img = pygame.transform.scale_by(pygame.image.load("assets/jet.png"), 0.5)
-helicopter_img = pygame.transform.scale_by(pygame.image.load("assets/helicopter.png"), 0.5)
-explosion_img = pygame.transform.scale_by(pygame.image.load("assets/explosion.png"), 0.5)
+jet_img = pygame.transform.scale_by(pygame.image.load("assets/jet.png"), 0.4)
+helicopter_img = pygame.transform.scale_by(pygame.image.load("assets/helicopter.png"), 0.4)
+explosion_img = pygame.transform.scale_by(pygame.image.load("assets/explosion.png"), 0.4)
 infantry_truck_img_original = pygame.transform.scale_by(pygame.image.load("assets/infantry_truck.png"), 0.1)
 infantry_truck_img = infantry_truck_img_original.copy()
-missile_img = pygame.transform.scale_by(pygame.image.load("assets/missile.png"), 0.75)
-bomb_img = pygame.transform.scale_by(pygame.image.load("assets/bomb.png"), 2)
+missile_img = pygame.transform.scale_by(pygame.image.load("assets/missile.png"), 0.5)
+bomb_img = pygame.transform.scale_by(pygame.image.load("assets/bomb.png"), 1.5)
 small_explosion_img = pygame.transform.scale_by(pygame.image.load("assets/small_explosion.png"), 0.15)
 firing_sound = pygame.mixer.Sound("assets/firing.wav")
 small_explosion_sound = pygame.mixer.Sound("assets/small_explosion_sound.mp3")
 firing_channel = pygame.mixer.Channel(0)
 
-c_ram_pivot_offset = (27, 33)
-c_ram_barrel_offset = (0, 31)
+c_ram_pivot_offset = (18, 22)
+c_ram_barrel_offset = (0, 21)
 rotation = 0
-truck_pivot_point = (551, 554)
+truck_pivot_point = (727, SCREEN_HEIGHT - 30)
 bullets = []
-bullet_speed = 20
 last_spawn = time.time()
 spawn_frequency = 1
 enemies = []
@@ -59,7 +58,10 @@ bomb_bomb_speed = 2
 missile_rotation_speed = 1
 bomb_rotation_speed = 0.75
 turret_is_firing = False
-overheating_circle_rect = pygame.Rect(440, SCREEN_HEIGHT - 40, 35, 35)
+overheating_circle_rect = pygame.Rect(640, SCREEN_HEIGHT - 40, 35, 35)
+bullet_drag = 0.95
+initial_bullet_speed = 30
+min_bullet_speed = 10
 
 game_state = PLAYING
 truck_death_counter = 0
@@ -96,7 +98,7 @@ def shoot():
     y = barrel_pos[1] - bullet_img.get_height() / 2
     rect.x = x
     rect.y = y
-    bullets.append({"rect": rect, "rotation": rotation + random.uniform(-bullet_spread, bullet_spread), "x": x, "y": y})
+    bullets.append({"rect": rect, "rotation": rotation + random.uniform(-bullet_spread, bullet_spread), "x": x, "y": y, "speed": initial_bullet_speed})
 
 def release_bomb(x,y,bombtype):
     rect = missile_img.get_rect() if bombtype == "missile" else bomb_img.get_rect()
@@ -224,21 +226,26 @@ while running:
                 enemy["image"] = small_explosion_img
 
         for bullet in bullets[:]:
-            bullet["x"] -= math.cos(math.radians(bullet["rotation"])) * bullet_speed
-            bullet["y"] += math.sin(math.radians(bullet["rotation"])) * bullet_speed
+            bullet["x"] -= math.cos(math.radians(bullet["rotation"])) * bullet["speed"]
+            bullet["y"] += math.sin(math.radians(bullet["rotation"])) * bullet["speed"]
             bullet["rect"].x = bullet["x"]
             bullet["rect"].y = bullet["y"]
             if bullet["rect"].x < 0 or bullet["rect"].x > SCREEN_WIDTH or bullet["rect"].y < 0 or bullet["rect"].y > SCREEN_HEIGHT:
                 bullets.remove(bullet)
             else:
                 screen.blit(pygame.transform.rotate(bullet_img, bullet["rotation"]), bullet["rect"])
+            
+        for bullet in bullets[:]:
+            bullet["speed"] *= bullet_drag
+            bullet["speed"] = max(bullet["speed"], min_bullet_speed)
 
+        #for bomb in bombs[:]:
+        #    if bomb["rect"].colliderect(infantry_truck_rect) and game_state == PLAYING:
+        #        game_state = TRUCK_HIT
+        #        truck_death_counter = 60
+        #        bombs.clear()
+        
         for bomb in bombs[:]:
-            if bomb["rect"].colliderect(infantry_truck_rect) and game_state == PLAYING:
-                game_state = TRUCK_HIT
-                truck_death_counter = 60
-                bombs.clear()
-
             for bullet in bullets[:]:
                 if bomb["rect"].colliderect(bullet["rect"]) and bomb["deathcounter"] < 0:
                     bomb["deathcounter"] = 8
@@ -278,7 +285,7 @@ while running:
             game_state = GAME_OVER
     top_left, rotated_c_ram = get_c_ram_topleft()
     screen.blit(rotated_c_ram, top_left)
-    screen.blit(truck_mount, (480, SCREEN_HEIGHT - truck_mount.get_height()))
+    screen.blit(truck_mount, (680, SCREEN_HEIGHT - truck_mount.get_height()))
     screen.blit(infantry_truck_img, (30, SCREEN_HEIGHT - infantry_truck_img.get_height()))
     draw_overheat_arc()
 
