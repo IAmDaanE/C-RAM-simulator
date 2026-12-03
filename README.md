@@ -1,6 +1,6 @@
 # C-RAM Simulator
 
-Take control of a truck mounted C-RAM turret and defend your truck full of soldiers against attacking helicopters and jets.
+Take control of this truck mounted C-RAM turret and defend your truck full of soldiers against attacking helicopters and jets.
 
 ---
 
